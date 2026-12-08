@@ -28,6 +28,7 @@ class PPUIDAccount(BaseModel, table=True):
     pp_uid: str = Field(default="", title="星布谷地UID")
     nickname: Optional[str] = Field(default=None, title="游戏昵称")
     active: str = Field(default="on", title="是否启用")
+    auto_sign: str = Field(default="off", title="自动签到开关")
 
     @classmethod
     @with_read_session
@@ -113,6 +114,39 @@ class PPUIDAccount(BaseModel, table=True):
 
     @classmethod
     @with_session
+    async def set_auto_sign(
+        cls,
+        session: AsyncSession,
+        user_id: str,
+        bot_id: str,
+        enable: bool,
+    ) -> int:
+        """开关该用户的自动签到，返回受影响条数"""
+        stmt = (
+            select(cls)
+            .where(cls.user_id == user_id)
+            .where(cls.bot_id == bot_id)
+        )
+        result = await session.execute(stmt)
+        rows = result.scalars().all()
+        for row in rows:
+            row.auto_sign = "on" if enable else "off"
+            session.add(row)
+        return len(rows)
+
+    @classmethod
+    @with_read_session
+    async def get_auto_sign_users(
+        cls,
+        session: AsyncSession,
+    ) -> list["PPUIDAccount"]:
+        """取所有开启了自动签到的账号"""
+        stmt = select(cls).where(cls.auto_sign == "on").where(cls.active == "on")
+        result = await session.execute(stmt)
+        return list(result.scalars().all())
+
+    @classmethod
+    @with_session
     async def remove_account(
         cls,
         session: AsyncSession,
@@ -134,7 +168,13 @@ class PPUIDAccount(BaseModel, table=True):
 
 @on_core_start
 async def _ensure_ppuid_tables() -> None:
-    """插件表不在核心 CORE_DATABASE_MODEL_MODULES 里，需自己 create_all"""
+    """插件表不在核心 CORE_DATABASE_MODEL_MODULES 里，需自己 create_all
+
+    create_all 只建新表，不给已存在的表补列，所以旧库的新列在这里补。
+    """
+    from sqlalchemy import text
+    from sqlalchemy.exc import OperationalError
+
     from sqlmodel import SQLModel
 
     from gsuid_core.logger import logger
@@ -143,4 +183,14 @@ async def _ensure_ppuid_tables() -> None:
     tables = [PPUIDAccount.__table__]  # type: ignore[attr-defined]
     async with engine.begin() as conn:
         await conn.run_sync(lambda c: SQLModel.metadata.create_all(c, tables=tables))
+
+    # 逐列补，列已存在会报错，属于正常情况
+    for ddl in ('ALTER TABLE PPUIDAccount ADD COLUMN auto_sign TEXT DEFAULT "off"',):
+        try:
+            async with engine.begin() as conn:
+                await conn.execute(text(ddl))
+            logger.info(f"[PPUID] 已补列：{ddl.split('ADD COLUMN')[1].split()[0]}")
+        except OperationalError:
+            pass
+
     logger.debug("[PPUID] 数据表已就绪")
