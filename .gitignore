@@ -16,3 +16,5 @@ ring_check.png
 debug.log
 .tmp_pw/
 DEV.md
+_preview_login.py
+_test_login_render.py

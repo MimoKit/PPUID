@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html {
+    /* 750 设计稿：7.5rem 宽 → 1rem = 100px */
+    font-size: 100px;
+  }
+
+  @font-face {
+    font-family: "HYG";
+    src: url("__FONT__") format("truetype");
+    font-weight: normal;
+    font-style: normal;
+  }
+
+  body {
+    width: 7.5rem;
+    background: #ece6d2;
+    font-family: "HYG", "Microsoft YaHei", sans-serif;
+    color: #5a4632;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ===== 整页底：暖金云纹渐变至浅米星空底纹 ===== */
+  .login-page {
+    position: relative;
+    width: 7.5rem;
+    margin: 0 auto;
+    padding: 0.48rem 0 0.48rem;
+    background-color: #ece6d2;
+    background-image: url("__PAGE_TOP__"), url("__PAGE_REPEAT__");
+    background-repeat: no-repeat, repeat-y;
+    background-position: center top, center top;
+    background-size: 7.5rem 5.4rem, 7.5rem 6.97rem;
+    overflow: hidden;
+  }
+
+  /* 顶部柔光氛围 */
+  .login-page::before {
+    content: "";
+    position: absolute;
+    top: -0.7rem;
+    left: 50%;
+    width: 7rem;
+    height: 4.6rem;
+    transform: translateX(-50%);
+    background: radial-gradient(
+      closest-side,
+      rgba(255, 251, 232, 0.56),
+      rgba(255, 251, 232, 0) 76%
+    );
+    pointer-events: none;
+  }
+
+  /* 飘在票券外围的软萌小装饰 */
+  .bg-deco {
+    position: absolute;
+    pointer-events: none;
+    z-index: 2;
+  }
+  .bg-deco-cloud-l { top: 0.24rem; left: 0.14rem; width: 0.86rem; height: 0.56rem; }
+  .bg-deco-star-r  { top: 0.18rem; right: 0.22rem; width: 0.52rem; height: 0.52rem; }
+
+  /* ===== 票券立体外框投影（Q 弹奶油厚底感） ===== */
+  .ticket-shadow {
+    position: relative;
+    z-index: 1;
+    width: 6.66rem;
+    margin: 0 auto;
+    filter: drop-shadow(0 0.1rem 0 rgba(169, 141, 86, 0.34))
+            drop-shadow(0 0.18rem 0.28rem rgba(104, 79, 38, 0.16));
+  }
+
+  /* ===== 星球通行证主票券（上下两联无缝拼接，缺口永远对齐虚线） ===== */
+  .ticket {
+    position: relative;
+    width: 6.66rem;
+  }
+
+  /* 上半联：帽檐 + 二维码舞台，底部左右挖 1/4 圆缺口 */
+  .ticket-top {
+    position: relative;
+    border-radius: 0.48rem 0.48rem 0 0;
+    background: #fffdf5;
+    overflow: hidden;
+    -webkit-mask-image:
+      radial-gradient(circle 0.21rem at 0 100%, transparent 98%, #000 100%),
+      radial-gradient(circle 0.21rem at 100% 100%, transparent 98%, #000 100%);
+    -webkit-mask-composite: destination-in;
+    mask-image:
+      radial-gradient(circle 0.21rem at 0 100%, transparent 98%, #000 100%),
+      radial-gradient(circle 0.21rem at 100% 100%, transparent 98%, #000 100%);
+    mask-composite: intersect;
+  }
+
+  /* 温润焦糖描边（卡通 UI 质感） */
+  .ticket-top::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 0.48rem 0.48rem 0 0;
+    border: 0.04rem solid rgba(163, 134, 79, 0.42);
+    border-bottom: none;
+    pointer-events: none;
+  }
+
+  /* ===== 顶部帽檐：温暖米褐斜纹顶盖 + 奶油绘本内页 ===== */
+  .ticket-banner {
+    position: relative;
+    padding: 0.2rem 0.2rem 0;
+    background:
+      repeating-linear-gradient(
+        -50deg,
+        rgba(255, 249, 226, 0.14) 0,
+        rgba(255, 249, 226, 0.14) 0.22rem,
+        transparent 0.22rem,
+        transparent 0.46rem
+      ),
+      linear-gradient(180deg, #aa9260 0%, #c8a962 58%, #dbbc70 100%);
+  }
+
+  .banner-inner {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.28rem 0.3rem 0.26rem 0.26rem;
+    border-radius: 0.34rem 0.34rem 0.26rem 0.26rem;
+    background: linear-gradient(180deg, #f6edd0 0%, #fdf8e6 100%);
+    border: 0.025rem solid rgba(255, 253, 244, 0.85);
+    box-shadow:
+      0 0.04rem 0 rgba(154, 122, 60, 0.18),
+      inset 0 0.03rem 0 rgba(255, 255, 255, 0.8);
+    overflow: hidden;
+  }
+
+  /* 内页云朵与胖星星手绘水印 */
+  .banner-watermark {
+    position: absolute;
+    right: -0.06rem;
+    top: -0.1rem;
+    width: 2.5rem;
+    height: 1.65rem;
+    opacity: 0.55;
+    pointer-events: none;
+  }
+
+  .brand-left {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+  }
+
+  /* Q 萌露卡嫩芽小星球徽章 */
+  .emblem {
+    position: relative;
+    width: 0.96rem;
+    height: 0.96rem;
+    border-radius: 50%;
+    background: radial-gradient(circle at 32% 28%, #fffef8 0%, #f5e6ba 78%, #ebd599 100%);
+    border: 0.045rem solid #d9b55c;
+    box-shadow:
+      0 0.05rem 0 rgba(164, 127, 56, 0.24),
+      inset 0 0.04rem 0 rgba(255, 255, 255, 0.9);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .emblem svg {
+    width: 0.72rem;
+    height: 0.72rem;
+  }
+
+  .title-group {
+    margin-left: 0.2rem;
+  }
+
+  .title-row {
+    display: flex;
+    align-items: center;
+    gap: 0.09rem;
+  }
+
+  .title-star {
+    width: 0.26rem;
+    height: 0.26rem;
+    flex-shrink: 0;
+  }
+
+  .title-main {
+    font-size: 0.39rem;
+    line-height: 0.42rem;
+    color: #5a432d;
+    letter-spacing: 0.015rem;
+  }
+
+  .title-sub {
+    margin-top: 0.08rem;
+    font-size: 0.205rem;
+    line-height: 0.25rem;
+    color: #8c7354;
+    letter-spacing: 0.004rem;
+    white-space: nowrap;
+  }
+
+  /* 右侧微微倾斜的卡通贴纸邮戳 */
+  .stamp {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 0.1rem 0.17rem;
+    border-radius: 0.22rem;
+    background: #fffdf6;
+    border: 0.025rem dashed #cfa64e;
+    box-shadow: 0 0.04rem 0 rgba(176, 141, 72, 0.18);
+    transform: rotate(-3.5deg);
+    flex-shrink: 0;
+  }
+
+  .stamp-label {
+    font-size: 0.2rem;
+    line-height: 0.24rem;
+    color: #8f6b24;
+    letter-spacing: 0.01rem;
+  }
+
+  .stamp-sub {
+    margin-top: 0.02rem;
+    font-size: 0.155rem;
+    line-height: 0.2rem;
+    color: #9e845c;
+  }
+
+  /* 帽檐下沿云朵弧形过渡 */
+  .banner-wave {
+    height: 0.24rem;
+    background: #fffdf5;
+    border-radius: 0.26rem 0.26rem 0 0;
+    margin: 0.16rem -0.2rem 0;
+  }
+
+  /* ===== 二维码核心舞台 ===== */
+  .qr-stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0.22rem 0.42rem 0.44rem;
+  }
+
+  /* 背景星轨虚线环 */
+  .orbit-ring {
+    position: absolute;
+    top: -0.04rem;
+    left: 50%;
+    width: 5.06rem;
+    height: 5.06rem;
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+
+  /* 舞台四角散落的卡通星芒与小圆点 */
+  .spark {
+    position: absolute;
+    pointer-events: none;
+  }
+  .spark-1 { top: 0.44rem; left: 0.44rem; width: 0.34rem; height: 0.34rem; }
+  .spark-2 { top: 1.24rem; right: 0.46rem; width: 0.24rem; height: 0.24rem; }
+  .spark-3 { bottom: 1.48rem; left: 0.52rem; width: 0.24rem; height: 0.24rem; }
+  .spark-4 { bottom: 1.18rem; right: 0.44rem; width: 0.34rem; height: 0.34rem; }
+
+  /* 卡通相框风二维码托盘（带奶油立体厚度） */
+  .qr-frame {
+    position: relative;
+    width: 4.3rem;
+    height: 4.3rem;
+    padding: 0.25rem;
+    border-radius: 0.42rem;
+    background: linear-gradient(180deg, #fbf4de 0%, #f3e6c2 100%);
+    border: 0.035rem solid #dfbf73;
+    box-shadow:
+      0 0.08rem 0 rgba(198, 166, 98, 0.32),
+      0 0.14rem 0.26rem rgba(138, 107, 48, 0.12),
+      inset 0 0.03rem 0 rgba(255, 255, 255, 0.85);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* 趴在相框右上角外沿的胖乎乎手绘五角星挂件（不遮挡取景角标） */
+  .frame-charm-star {
+    position: absolute;
+    top: -0.28rem;
+    right: -0.26rem;
+    width: 0.64rem;
+    height: 0.64rem;
+    z-index: 3;
+    filter: drop-shadow(0 0.04rem 0.06rem rgba(138, 107, 48, 0.22));
+    pointer-events: none;
+  }
+
+  /* 趴在相框左下角外沿的嫩绿露卡小叶芽（不遮挡取景角标） */
+  .frame-charm-leaf {
+    position: absolute;
+    bottom: -0.2rem;
+    left: -0.22rem;
+    width: 0.54rem;
+    height: 0.54rem;
+    z-index: 3;
+    filter: drop-shadow(0 0.03rem 0.05rem rgba(90, 122, 52, 0.2));
+    pointer-events: none;
+  }
+
+  /* 四角圆润扫描取景角标 */
+  .corner {
+    position: absolute;
+    width: 0.34rem;
+    height: 0.34rem;
+    border-color: #cf9c2d;
+    border-style: solid;
+    border-width: 0;
+    pointer-events: none;
+  }
+  .corner-tl { top: 0.12rem; left: 0.12rem; border-top-width: 0.05rem; border-left-width: 0.05rem; border-top-left-radius: 0.18rem; }
+  .corner-tr { top: 0.12rem; right: 0.12rem; border-top-width: 0.05rem; border-right-width: 0.05rem; border-top-right-radius: 0.18rem; }
+  .corner-bl { bottom: 0.12rem; left: 0.12rem; border-bottom-width: 0.05rem; border-left-width: 0.05rem; border-bottom-left-radius: 0.18rem; }
+  .corner-br { bottom: 0.12rem; right: 0.12rem; border-bottom-width: 0.05rem; border-right-width: 0.05rem; border-bottom-right-radius: 0.18rem; }
+
+  .qr-paper {
+    width: 3.76rem;
+    height: 3.76rem;
+    padding: 0.18rem;
+    border-radius: 0.28rem;
+    background: #ffffff;
+    box-shadow:
+      inset 0 0 0 0.02rem rgba(214, 184, 114, 0.22),
+      0 0.03rem 0.1rem rgba(90, 70, 50, 0.06);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .qr-paper img {
+    display: block;
+    width: 3.4rem;
+    height: 3.4rem;
+    /* SvgPathImage 透明底纯黑路径，柔和着色为温润深可可褐 #4f3d2b，保持极高扫码对比度 */
+    filter: invert(24%) sepia(26%) saturate(620%) hue-rotate(352deg) brightness(92%) contrast(94%);
+  }
+
+  /* 软糖立体引导胶囊 */
+  .qr-caption {
+    position: relative;
+    margin-top: 0.34rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.1rem;
+    padding: 0.12rem 0.3rem;
+    border-radius: 0.32rem;
+    background: linear-gradient(180deg, #faf3dc 0%, #f1e4be 100%);
+    border: 0.025rem solid #dfc37d;
+    box-shadow:
+      0 0.04rem 0 rgba(186, 152, 82, 0.28),
+      inset 0 0.02rem 0 rgba(255, 255, 255, 0.85);
+    color: #5a432d;
+    font-size: 0.23rem;
+    line-height: 0.28rem;
+    letter-spacing: 0.008rem;
+  }
+
+  .qr-caption-star {
+    width: 0.22rem;
+    height: 0.22rem;
+    flex-shrink: 0;
+  }
+
+  /* ===== 下半联票根区：顶部左右挖 1/4 圆缺口，正中精确对齐撕纸虚线 ===== */
+  .ticket-stub {
+    position: relative;
+    border-radius: 0 0 0.48rem 0.48rem;
+    background: linear-gradient(180deg, #faf3de 0%, #f3e9cb 100%);
+    padding: 0.4rem 0.3rem 0.38rem;
+    margin-top: -0.01rem;
+    overflow: hidden;
+    -webkit-mask-image:
+      radial-gradient(circle 0.21rem at 0 0, transparent 98%, #000 100%),
+      radial-gradient(circle 0.21rem at 100% 0, transparent 98%, #000 100%);
+    -webkit-mask-composite: destination-in;
+    mask-image:
+      radial-gradient(circle 0.21rem at 0 0, transparent 98%, #000 100%),
+      radial-gradient(circle 0.21rem at 100% 0, transparent 98%, #000 100%);
+    mask-composite: intersect;
+  }
+
+  /* 撕纸虚线：精确位于两联接缝正中 */
+  .ticket-stub::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0.36rem;
+    right: 0.36rem;
+    border-top: 0.035rem dashed rgba(176, 144, 84, 0.48);
+    pointer-events: none;
+  }
+
+  /* 下半联温润焦糖描边 */
+  .ticket-stub::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 0 0 0.48rem 0.48rem;
+    border: 0.04rem solid rgba(163, 134, 79, 0.42);
+    border-top: none;
+    pointer-events: none;
+  }
+
+  .steps {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+
+  .step {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  /* Q 弹奶油糖果图标底座 */
+  .step-icon-wrap {
+    position: relative;
+    width: 0.78rem;
+    height: 0.78rem;
+    border-radius: 0.26rem;
+    background: linear-gradient(180deg, #ffffff 0%, #fcf7e8 100%);
+    border: 0.03rem solid #dec587;
+    box-shadow:
+      0 0.05rem 0 rgba(186, 152, 82, 0.26),
+      inset 0 0.03rem 0 rgba(255, 255, 255, 0.9);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .step-icon-wrap svg {
+    width: 0.46rem;
+    height: 0.46rem;
+  }
+
+  /* 软萌糖果序号圆球（沿用主名片自然色系） */
+  .step-num {
+    position: absolute;
+    top: -0.11rem;
+    right: -0.11rem;
+    width: 0.3rem;
+    height: 0.3rem;
+    border-radius: 50%;
+    color: #fffdf6;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 0.16rem;
+    font-weight: 800;
+    line-height: 0.26rem;
+    text-align: center;
+    border: 0.025rem solid #fffdf6;
+    box-shadow: 0 0.03rem 0.06rem rgba(104, 79, 38, 0.22);
+  }
+  .step-num-1 { background: #5da69b; } /* 海风青 */
+  .step-num-2 { background: #dda52c; } /* 蜂蜜金 */
+  .step-num-3 { background: #7cb342; } /* 露卡绿 */
+
+  .step-title {
+    margin-top: 0.15rem;
+    font-size: 0.22rem;
+    line-height: 0.26rem;
+    color: #5a432d;
+  }
+
+  .step-desc {
+    margin-top: 0.05rem;
+    font-size: 0.175rem;
+    line-height: 0.22rem;
+    color: #8f7758;
+  }
+
+  /* 胖圆点虚线连接箭头 */
+  .step-arrow {
+    width: 0.34rem;
+    margin-top: 0.28rem;
+    flex-shrink: 0;
+    display: flex;
+    justify-content: center;
+  }
+
+  .step-arrow svg {
+    width: 0.28rem;
+    height: 0.22rem;
+  }
+
+  /* ===== 页脚温馨提示 ===== */
+  .page-footer {
+    margin-top: 0.32rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.12rem;
+    color: rgba(90, 70, 50, 0.68);
+    font-size: 0.195rem;
+    line-height: 0.24rem;
+  }
+
+  .footer-star {
+    width: 0.2rem;
+    height: 0.2rem;
+    opacity: 0.8;
+  }
+</style>
+</head>
+<body>
+<div class="login-page">
+
+  <!-- 飘在票券外侧角落的软萌小云朵 & 胖星星 -->
+  <svg class="bg-deco bg-deco-cloud-l" viewBox="0 0 86 56" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M22 46h42c9.5 0 17-7 17-16 0-8.2-6.2-15-14.2-15.9C64.2 6.8 57.3 2 49 2c-9 0-16.5 6.4-18.3 14.8-1.4-.5-2.9-.8-4.5-.8C17.8 16 11 22.7 11 31c0 8.3 4.8 15 11 15z" fill="#fffaf0" opacity="0.82"/>
+  </svg>
+  <svg class="bg-deco bg-deco-star-r" viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M26 5l5.4 11.4 12.5 1.7-9.1 8.8 2.2 12.4L26 33.4 15 39.3l2.2-12.4-9.1-8.8 12.5-1.7L26 5z" fill="#f6d575" stroke="#b68d3a" stroke-width="2.4" stroke-linejoin="round" opacity="0.72"/>
+  </svg>
+
+  <div class="ticket-shadow">
+    <div class="ticket">
+      <div class="ticket-top">
+
+        <!-- 顶部帽檐与标题区 -->
+        <div class="ticket-banner">
+          <div class="banner-inner">
+            <!-- 柔和卡通云朵 + 胖星星水印 -->
+            <svg class="banner-watermark" viewBox="0 0 250 165" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M174 40c16 0 29 11 32 26 14 2 24 14 24 28 0 16-13 28-29 28H120c-18 0-32-14-32-31 0-15 11-28 26-30 5-13 18-21 32-21 9 0 18 4 24 10" fill="#e8d398" opacity="0.58"/>
+              <circle cx="158" cy="84" r="22" stroke="#fbf3db" stroke-width="10" opacity="0.78"/>
+              <path d="M74 26c1.5 8 5.5 12 13.5 13.5-8 1.5-12 5.5-13.5 13.5-1.5-8-5.5-12-13.5-13.5 8-1.5 12-5.5 13.5-13.5z" fill="#e4c46f"/>
+              <circle cx="102" cy="24" r="4" fill="#e4c46f" opacity="0.8"/>
+              <circle cx="218" cy="26" r="5" fill="#e4c46f" opacity="0.75"/>
+            </svg>
+
+            <div class="brand-left">
+              <div class="emblem">
+                <!-- Q 萌卡通小星球 + 露卡嫩绿双叶芽 -->
+                <svg viewBox="0 0 72 72" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <!-- 星环后半段 -->
+                  <path d="M10 43c2-6 14-14 28-18s24-2 25 4" stroke="#d19d2e" stroke-width="3.6" stroke-linecap="round"/>
+                  <!-- 露卡小叶芽（呼应游戏内的露卡树！） -->
+                  <path d="M36 22V13" stroke="#63482d" stroke-width="2.6" stroke-linecap="round"/>
+                  <path d="M36 16c-2-7-10-10-14-7-2 5 2 11 10 11 2 0 3.3-.6 4-4z" fill="#82be4a" stroke="#537a2c" stroke-width="2.2" stroke-linejoin="round"/>
+                  <path d="M36 15c2-6 9-8 13-5 1.5 4.5-2 9.5-9 9.5-2 0-3.3-.6-4-4.5z" fill="#9cd35e" stroke="#537a2c" stroke-width="2.2" stroke-linejoin="round"/>
+                  <!-- 胖乎乎暖金小星球本体 -->
+                  <circle cx="36" cy="39" r="17" fill="#f3cb64" stroke="#63482d" stroke-width="2.8"/>
+                  <!-- 星球高光与小腮红 -->
+                  <path d="M25.5 32.5c2.2-4 6.5-6 10.5-5" stroke="#fffbe8" stroke-width="3.2" stroke-linecap="round"/>
+                  <ellipse cx="26.5" cy="42" rx="3" ry="1.8" fill="#ea9b6e" opacity="0.65"/>
+                  <ellipse cx="45.5" cy="42" rx="3" ry="1.8" fill="#ea9b6e" opacity="0.65"/>
+                  <!-- 可爱小豆豆眼 + 微笑 -->
+                  <circle cx="30.5" cy="39" r="1.9" fill="#5a432d"/>
+                  <circle cx="41.5" cy="39" r="1.9" fill="#5a432d"/>
+                  <path d="M33.5 42.2c1.4 1.8 3.6 1.8 5 0" stroke="#5a432d" stroke-width="2.1" stroke-linecap="round"/>
+                  <!-- 星环前半段 -->
+                  <path d="M9 44.5c4.5 5.2 21.5 3.6 37.5-2.6 11-4.2 18.2-9.6 16.5-13" stroke="#d19d2e" stroke-width="3.6" stroke-linecap="round"/>
+                  <!-- 右侧小闪星 -->
+                  <path d="M60 15c0.8 3.8 2.6 5.6 6.4 6.4-3.8 0.8-5.6 2.6-6.4 6.4-0.8-3.8-2.6-5.6-6.4-6.4 3.8-0.8 5.6-2.6 6.4-6.4z" fill="#e2b03a"/>
+                </svg>
+              </div>
+              <div class="title-group">
+                <div class="title-row">
+                  <img class="title-star" src="__STAR__" alt="">
+                  <div class="title-main">扫码登录</div>
+                </div>
+                <div class="title-sub">绑定米游社，点亮你的星球名片</div>
+              </div>
+            </div>
+
+            <div class="stamp">
+              <div class="stamp-label">星布谷地</div>
+              <div class="stamp-sub">米游社授权</div>
+            </div>
+          </div>
+          <div class="banner-wave"></div>
+        </div>
+
+        <!-- 二维码核心舞台 -->
+        <div class="qr-stage">
+          <!-- 淡淡的卡通星轨环 -->
+          <svg class="orbit-ring" viewBox="0 0 500 500" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="250" cy="250" r="236" stroke="#dec076" stroke-width="2.5" stroke-dasharray="8 12" stroke-linecap="round" opacity="0.52"/>
+            <circle cx="250" cy="250" r="218" stroke="#ece0b8" stroke-width="2" opacity="0.5"/>
+          </svg>
+
+          <!-- 点缀卡通星芒与小泡泡点 -->
+          <svg class="spark spark-1" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+            <path d="M14 2c1.2 7.5 5 11.3 12.5 12.5-7.5 1.2-11.3 5-12.5 12.5-1.2-7.5-5-11.3-12.5-12.5C9 13.3 12.8 9.5 14 2z" fill="#e9c462"/>
+            <circle cx="26" cy="6" r="2.6" fill="#90c457" opacity="0.8"/>
+          </svg>
+          <svg class="spark spark-2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 1c1 6.5 4.5 10 11 11-6.5 1-10 4.5-11 11-1-6.5-4.5-10-11-11 6.5-1 10-4.5 11-11z" fill="#ecd07d"/>
+          </svg>
+          <svg class="spark spark-3" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="12" cy="12" r="5" fill="#77b6aa" opacity="0.45"/>
+          </svg>
+          <svg class="spark spark-4" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+            <path d="M16 2c1.2 7.5 5 11.3 12.5 12.5-7.5 1.2-11.3 5-12.5 12.5-1.2-7.5-5-11.3-12.5-12.5C11 13.3 14.8 9.5 16 2z" fill="#e9c462"/>
+            <circle cx="6" cy="25" r="2.5" fill="#ea9b6e" opacity="0.72"/>
+          </svg>
+
+          <div class="qr-frame">
+            <!-- 右上角胖乎乎卡通五角星挂件 -->
+            <svg class="frame-charm-star" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M32 6.5c2.2 0 4.2 1.3 5.1 3.3l4.6 9.9 10.8 1.4c2.2.3 4 1.8 4.6 3.9.6 2.1 0 4.3-1.6 5.8l-7.9 7.5 2 10.7c.4 2.2-.5 4.4-2.3 5.7-1.8 1.3-4.2 1.4-6.1.4L32 49.9l-9.2 5.2c-1.9 1.1-4.3.9-6.1-.4-1.8-1.3-2.7-3.5-2.3-5.7l2-10.7-7.9-7.5c-1.6-1.5-2.2-3.7-1.6-5.8.6-2.1 2.4-3.6 4.6-3.9l10.8-1.4 4.6-9.9c.9-2 2.9-3.3 5.1-3.3z" fill="#f7d263" stroke="#6c5132" stroke-width="3.6" stroke-linejoin="round"/>
+              <path d="M27.5 19.5c1.5-3.2 3.2-5 4.5-5.5" stroke="#fffce8" stroke-width="3.2" stroke-linecap="round"/>
+              <circle cx="27" cy="31" r="2.1" fill="#6c5132"/>
+              <circle cx="37" cy="31" r="2.1" fill="#6c5132"/>
+              <path d="M30 34.8c1.1 1.4 2.9 1.4 4 0" stroke="#6c5132" stroke-width="2.2" stroke-linecap="round"/>
+            </svg>
+
+            <!-- 左下角露卡嫩绿小叶芽 -->
+            <svg class="frame-charm-leaf" viewBox="0 0 54 54" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M27 42c0-10 3-17 11-23" stroke="#537a2c" stroke-width="3.2" stroke-linecap="round"/>
+              <path d="M27 32c-12-2-19-11-16-20 10-2 19 4 20 16 0 2-1.5 4.3-4 4z" fill="#89c44e" stroke="#537a2c" stroke-width="2.8" stroke-linejoin="round"/>
+              <path d="M29 29c5-11 14-14 19-10 1 9-5 15-16 14-2 0-3.8-1.5-3-4z" fill="#a7da67" stroke="#537a2c" stroke-width="2.8" stroke-linejoin="round"/>
+              <path d="M18 19c3 1.5 6 4 7.5 7" stroke="#e4f7c2" stroke-width="2.2" stroke-linecap="round"/>
+            </svg>
+
+            <div class="corner corner-tl"></div>
+            <div class="corner corner-tr"></div>
+            <div class="corner corner-bl"></div>
+            <div class="corner corner-br"></div>
+
+            <div class="qr-paper">
+              <img src="__QR__" alt="">
+            </div>
+          </div>
+
+          <div class="qr-caption">
+            <img class="qr-caption-star" src="__STAR__" alt="">
+            <span>使用米游社 App 扫一扫，即刻登星~</span>
+          </div>
+        </div>
+
+      </div><!-- /.ticket-top -->
+
+      <!-- 票根三步卡通插画引导 -->
+      <div class="ticket-stub">
+        <div class="steps">
+
+          <div class="step">
+            <div class="step-icon-wrap">
+              <span class="step-num step-num-1">1</span>
+              <!-- 卡通 Q 萌手机 -->
+              <svg viewBox="0 0 46 46" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="12" y="5" width="22" height="36" rx="6" fill="#d9efe9" stroke="#5f4730" stroke-width="2.8"/>
+                <rect x="15.5" y="10" width="15" height="21" rx="2.5" fill="#ffffff"/>
+                <path d="M23 15.5c.6 3 2.2 4.6 5.2 5.2-3 .6-4.6 2.2-5.2 5.2-.6-3-2.2-4.6-5.2-5.2 3-.6 4.6-2.2 5.2-5.2z" fill="#e5b33d"/>
+                <line x1="19.5" y1="35.5" x2="26.5" y2="35.5" stroke="#5da69b" stroke-width="2.8" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div class="step-title">打开米游社</div>
+            <div class="step-desc">点击首页扫一扫</div>
+          </div>
+
+          <div class="step-arrow">
+            <svg viewBox="0 0 28 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="5" cy="11" r="2.2" fill="#cfa95e" opacity="0.65"/>
+              <circle cx="12" cy="11" r="2.2" fill="#cfa95e" opacity="0.82"/>
+              <path d="M18 6l5.5 5-5.5 5" stroke="#b58d42" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+
+          <div class="step">
+            <div class="step-icon-wrap">
+              <span class="step-num step-num-2">2</span>
+              <!-- 卡通取景框 + 柔金光束 -->
+              <svg viewBox="0 0 46 46" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="11" y="11" width="24" height="24" rx="5" fill="#fdf1cb"/>
+                <path d="M8 16v-4a4 4 0 0 1 4-4h4M30 8h4a4 4 0 0 1 4 4v4M38 30v4a4 4 0 0 1-4 4h-4M16 38h-4a4 4 0 0 1-4-4v-4" stroke="#5f4730" stroke-width="2.8" stroke-linecap="round"/>
+                <line x1="10" y1="23" x2="36" y2="23" stroke="#e0a424" stroke-width="3.2" stroke-linecap="round"/>
+                <circle cx="23" cy="23" r="3.2" fill="#fffdf5" stroke="#e0a424" stroke-width="2.2"/>
+              </svg>
+            </div>
+            <div class="step-title">扫描二维码</div>
+            <div class="step-desc">对准上方星框</div>
+          </div>
+
+          <div class="step-arrow">
+            <svg viewBox="0 0 28 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="5" cy="11" r="2.2" fill="#cfa95e" opacity="0.65"/>
+              <circle cx="12" cy="11" r="2.2" fill="#cfa95e" opacity="0.82"/>
+              <path d="M18 6l5.5 5-5.5 5" stroke="#b58d42" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+
+          <div class="step">
+            <div class="step-icon-wrap">
+              <span class="step-num step-num-3">3</span>
+              <!-- 卡通露卡绿完成徽章 -->
+              <svg viewBox="0 0 46 46" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="23" cy="23" r="15" fill="#88c44d" stroke="#5f4730" stroke-width="2.8"/>
+                <path d="M15.5 16c2-2.6 5-4 8-3.8" stroke="#dcf4bd" stroke-width="2.6" stroke-linecap="round"/>
+                <path d="M16.5 23.5l4.6 4.6 8.8-9.2" stroke="#fffef8" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div class="step-title">确认登录</div>
+            <div class="step-desc">开启星球名片</div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="page-footer">
+    <img class="footer-star" src="__STAR__" alt="">
+    <span>二维码仅用于本次登录授权，请勿转发他人哦~</span>
+    <img class="footer-star" src="__STAR__" alt="">
+  </div>
+
+</div>
+</body>
+</html>

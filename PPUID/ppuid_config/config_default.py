@@ -14,4 +14,9 @@ CONFIG_DEFAULT: Dict[str, GSC] = {
         "关闭则每次渲染由浏览器实时拉取远程图。",
         data=False,
     ),
+    "PPUIDAutoSendCard": GsBoolConfig(
+        title="登录后自动发送名片",
+        desc="开启后扫码登录完成即自动推送星球名片，无需再手动发「pp卡片」。",
+        data=True,
+    ),
 }

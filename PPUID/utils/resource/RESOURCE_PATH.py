@@ -4,7 +4,7 @@ from pathlib import Path
 
 from gsuid_core.data_store import get_res_path
 
-PLUGIN_ROOT = Path(__file__).resolve().parent.parent.parent
+PLUGIN_ROOT = Path(__file__).resolve().parent.parent.parent.parent
 TEXTURE_PATH = PLUGIN_ROOT / "PPUID" / "ppuid_hyg" / "texture2d"
 FONT_PATH = TEXTURE_PATH / "fonts" / "hyg-default.ttf"
 IMAGE_PATH = TEXTURE_PATH / "images"

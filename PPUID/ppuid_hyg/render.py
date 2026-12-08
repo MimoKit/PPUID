@@ -3,16 +3,22 @@
 import os
 import base64
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import TYPE_CHECKING, Dict, List, Optional
 
 import httpx
 
 from gsuid_core.logger import logger
-from gsuid_core.utils.database.models import GsUser
 
 from ..ppuid_config.ppuid_config import PPUID_CONFIG
+from ..utils.database.models import PPUIDAccount
 from ..utils.resource.RESOURCE_PATH import AVATAR_PATH, FONT_PATH, IMAGE_PATH
 from .api import HygClient, NpcItem, RoleInfo
+
+if TYPE_CHECKING:
+    from playwright.async_api import Browser, Playwright
+    from playwright.async_api import Error as PlaywrightError
+else:
+    from playwright.async_api import Error as PlaywrightError
 
 TEMPLATE_PATH = Path(__file__).resolve().parent / "template.html"
 
@@ -66,10 +72,6 @@ async def _resolve_image(url: str, cache_key: str, fallback: str) -> str:
                 return fallback
             cached.write_bytes(resp.content)
     return _b64_file(cached, "image/png")
-
-
-async def _get_cookie(user_id: str, bot_id: str) -> Optional[str]:
-    return await GsUser.get_user_cookie_by_user_id(user_id, bot_id)
 
 
 async def _render_neighbors(npcs: List[NpcItem]) -> str:
@@ -240,21 +242,68 @@ LAUNCH_ARGS = [
     "--force-color-profile=srgb",
 ]
 
+BROWSER_ROOT_ENV = "PLAYWRIGHT_BROWSERS_PATH"
+_DEFAULT_BROWSER_ROOT = "/ms-playwright"
+
+
+def _scan_installed_chromium() -> Optional[str]:
+    """扫描已安装的 chromium，返回可执行文件路径。
+
+    playwright 把浏览器 revision 绑死在自身版本上，容器里常见「包装好了、
+    浏览器还是旧 revision」的错配。此时默认 launch 会直接报 Executable
+    doesn't exist，因此这里退一步复用已有的那个版本。
+    """
+    root = Path(os.environ.get(BROWSER_ROOT_ENV, _DEFAULT_BROWSER_ROOT))
+    if not root.is_dir():
+        return None
+
+    candidates: List[Path] = []
+    patterns = (
+        "chromium_headless_shell-*/chrome-headless-shell-*/chrome-headless-shell",
+        "chromium_headless_shell-*/chrome-headless-shell-*/chrome-headless-shell.exe",
+        "chromium-*/chrome-*/chrome",
+        "chromium-*/chrome-*/chrome.exe",
+    )
+    for pattern in patterns:
+        candidates.extend(p for p in root.glob(pattern) if p.is_file())
+
+    if not candidates:
+        return None
+
+    def _revision(path: Path) -> int:
+        for part in path.parts:
+            _, _, rev = part.rpartition("-")
+            if rev.isdigit():
+                return int(rev)
+        return 0
+
+    candidates.sort(key=_revision, reverse=True)
+    return str(candidates[0])
+
+
+async def _launch_browser(p: "Playwright") -> "Browser":
+    override = os.environ.get(CHROME_ENV, "").strip()
+    if override:
+        return await p.chromium.launch(headless=True, args=LAUNCH_ARGS, executable_path=override)
+
+    try:
+        return await p.chromium.launch(headless=True, args=LAUNCH_ARGS)
+    except PlaywrightError as e:
+        fallback = _scan_installed_chromium()
+        if fallback is None:
+            raise RuntimeError(
+                "无法启动浏览器，且没有找到任何已安装的 chromium。"
+                "请在运行环境执行：playwright install chromium"
+            ) from e
+        logger.warning(f"[PPUID] 默认浏览器不可用，改用 {fallback}")
+        return await p.chromium.launch(headless=True, args=LAUNCH_ARGS, executable_path=fallback)
+
 
 async def render_html(html: str) -> bytes:
     from playwright.async_api import async_playwright
 
-    # 浏览器由 GsCore 的 ensure_chromium() 在启动时对齐并安装，插件不写路径、不下载
-    override = os.environ.get(CHROME_ENV, "").strip()
-
     async with async_playwright() as p:
-        if override:
-            browser = await p.chromium.launch(
-                headless=True, args=LAUNCH_ARGS, executable_path=override
-            )
-        else:
-            browser = await p.chromium.launch(headless=True, args=LAUNCH_ARGS)
-
+        browser = await _launch_browser(p)
         page = await browser.new_page(
             viewport={"width": 750, "height": 1200},
             device_scale_factor=2,
@@ -268,16 +317,21 @@ async def render_html(html: str) -> bytes:
 
 
 async def render_card_from_cookie(user_id: str, bot_id: str) -> Optional[bytes]:
-    cookie = await _get_cookie(user_id, bot_id)
-    if cookie is None:
+    account = await PPUIDAccount.get_active(user_id, bot_id)
+    if account is None or not account.cookie:
         return None
 
+    cookie = account.cookie
     client = HygClient(cookie)
     roles = await client.get_roles()
     if not roles:
         return None
 
-    role_meta = roles[0]
+    # 优先用绑定时记下的 UID，账号下有多个角色时避免取错
+    role_meta = next(
+        (r for r in roles if r["game_uid"] == account.pp_uid),
+        roles[0],
+    )
     uid = role_meta["game_uid"]
     region = role_meta["region"]
     logger.info(f"[PPUID] 角色 uid={uid} region={region}")
