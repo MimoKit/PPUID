@@ -1,0 +1,17 @@
+[project]
+name = "ppuid"
+version = "0.1.0"
+description = "GsCore 星布谷地星球名片插件"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "httpx>=0.24.0",
+    "playwright>=1.49.0",
+]
+
+[tool.gsuid]
+name = "PPUID"
+desc = "星布谷地星球名片查询，实现米游社官方卡片样式"
+version = "0.1.0"
+author = "MimoKit"
+icon = "ICON.png"

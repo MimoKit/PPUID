@@ -1,0 +1,18 @@
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.vscode/
+
+# 本地渲染验证产物
+_preview.py
+preview.html
+preview.png
+preview_1x.png
+preview_nopath.png
+cardtop_check.png
+ring_check.png
+debug.log
+.tmp_pw/
+DEV.md
