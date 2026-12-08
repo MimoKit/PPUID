@@ -3,9 +3,11 @@
 import io
 import base64
 import asyncio
-from typing import Optional, Literal
+from typing import Literal
+from collections.abc import Callable, Awaitable
 
 import qrcode
+from qrcode.constants import ERROR_CORRECT_M
 from qrcode.image.svg import SvgPathImage
 
 from gsuid_core.logger import logger
@@ -27,7 +29,7 @@ class QrLoginSession:
         self.url = url
         self.device_id = device_id
         self.scanned = False
-        self.confirmed: Optional[HypQrCodeStatus] = None
+        self.confirmed: HypQrCodeStatus | None = None
 
     async def poll(self) -> LoginStatus:
         # ticket 一经 Confirmed 即被消费，二次查询会直接失败，
@@ -47,7 +49,7 @@ class QrLoginSession:
         return "confirmed"
 
 
-async def create_session() -> Optional[QrLoginSession]:
+async def create_session() -> QrLoginSession | None:
     data = await mys_api.create_hyp_qrcode_url()
     if isinstance(data, int):
         logger.warning(f"[PPUID] 二维码创建失败 retcode={data}")
@@ -64,7 +66,7 @@ def qr_svg_data_uri(url: str) -> str:
     qr = qrcode.QRCode(
         box_size=10,
         border=1,
-        error_correction=qrcode.constants.ERROR_CORRECT_M,
+        error_correction=ERROR_CORRECT_M,
     )
     qr.add_data(url)
     qr.make(fit=True)
@@ -76,8 +78,8 @@ def qr_svg_data_uri(url: str) -> str:
 
 async def wait_confirm(
     session: QrLoginSession,
-    on_scanned: Optional[object] = None,
-) -> tuple[LoginStatus, Optional[HypQrCodeStatus]]:
+    on_scanned: Callable[[], Awaitable[None]] | None = None,
+) -> tuple[LoginStatus, HypQrCodeStatus | None]:
     """轮询到扫码确认或超时"""
     loop = asyncio.get_running_loop()
     deadline = loop.time() + POLL_TIMEOUT
@@ -99,7 +101,7 @@ async def wait_confirm(
 
         if status == "scanned" and not notified:
             notified = True
-            if callable(on_scanned):
+            if on_scanned is not None:
                 await on_scanned()
 
         if status == "confirmed":
@@ -110,7 +112,7 @@ async def wait_confirm(
     return "expired", None
 
 
-def build_cookie(data: HypQrCodeStatus) -> Optional[str]:
+def build_cookie(data: HypQrCodeStatus) -> str | None:
     """把登录返回的 tokens 拼成 stuid/stoken/mid 形式的 Cookie 串"""
     tokens = data.get("tokens")
     user_info = data.get("user_info")
@@ -135,7 +137,7 @@ def build_cookie(data: HypQrCodeStatus) -> Optional[str]:
     return f"stuid={account_id};stoken={stoken};mid={mid}"
 
 
-async def exchange_to_full_cookie(cookie: str, device_id: str) -> Optional[str]:
+async def exchange_to_full_cookie(cookie: str, device_id: str) -> str | None:
     """把 stoken 换成带 cookie_token 的完整 Cookie"""
     fields: dict[str, str] = {}
     for part in cookie.split(";"):
@@ -150,9 +152,7 @@ async def exchange_to_full_cookie(cookie: str, device_id: str) -> Optional[str]:
         return None
 
     app_cookie = f"stuid={stuid};stoken={stoken};mid={mid}"
-    upgraded = await mys_api.exchange_hyp_stoken_to_bbs_stoken(
-        stoken, stuid, app_cookie, device_id=device_id
-    )
+    upgraded = await mys_api.exchange_hyp_stoken_to_bbs_stoken(stoken, stuid, app_cookie, device_id=device_id)
     if isinstance(upgraded, dict):
         stoken = upgraded["stoken"]
         stuid = upgraded["uid"]

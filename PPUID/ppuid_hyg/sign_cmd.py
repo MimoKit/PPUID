@@ -1,19 +1,18 @@
 """签到命令与每日自动签到"""
 
 from datetime import date, datetime
-from typing import Optional
 from zoneinfo import ZoneInfo
 
+from gsuid_core.sv import SV
 from gsuid_core.aps import scheduler
 from gsuid_core.bot import Bot
 from gsuid_core.logger import logger
 from gsuid_core.models import Event
-from gsuid_core.sv import SV
 
-from ..ppuid_config.ppuid_config import PPUID_CONFIG
-from ..utils.database.models import PPUIDAccount
+from .sign import SignResult, do_sign
 from .login import fetch_game_uid
-from .sign import do_sign
+from ..utils.database.models import PPUIDAccount
+from ..ppuid_config.ppuid_config import PPUID_CONFIG
 
 sv_ppuid_sign = SV("星布谷地签到", pm=6, priority=5, area="ALL")
 
@@ -24,7 +23,7 @@ CLOSE_AUTO_SIGN_CMD = ("关闭自动签到",)
 AUTO_SIGN_JOB_ID = "ppuid_daily_sign"
 SHANGHAI = ZoneInfo("Asia/Shanghai")
 
-_last_sign_day: Optional[date] = None
+_last_sign_day: date | None = None
 
 
 def _sign_time() -> tuple[int, int]:
@@ -37,17 +36,14 @@ def _format_time() -> str:
     return f"{hour:02d}:{minute:02d}"
 
 
-def _result_text(result: dict[str, object], uid: str) -> str:
-    ok = bool(result.get("ok"))
-    msg = str(result.get("msg") or "")
+def _result_text(result: SignResult, uid: str) -> str:
+    if not result["ok"]:
+        return f"UID {uid} 签到失败：{result['msg']}"
 
-    if not ok:
-        return f"UID {uid} 签到失败：{msg}"
-
-    if msg == "今日已签到":
+    if result["msg"] == "今日已签到":
         return f"UID {uid} 今日已签到，无需重复签到"
 
-    award = str(result.get("award") or "")
+    award = result["award"]
     award_line = f"\n本次获得：{award}" if award else ""
     return f"UID {uid} 签到成功{award_line}"
 
@@ -76,7 +72,7 @@ async def send_sign(bot: Bot, ev: Event) -> None:
         account.pp_uid = uids[0]
 
     result = await do_sign(account.pp_uid, account.cookie)
-    logger.info(f"[PPUID] 签到 user={ev.user_id} uid={account.pp_uid} ok={result.get('ok')}")
+    logger.info(f"[PPUID] 签到 user={ev.user_id} uid={account.pp_uid} ok={result['ok']}")
     await bot.send(_result_text(result, account.pp_uid))
 
 
@@ -140,9 +136,8 @@ async def _daily_sign_all() -> None:
         if not account.pp_uid:
             continue
         result = await do_sign(account.pp_uid, account.cookie)
-        ok = result.get("ok")
         logger.info(
-            f"[PPUID] 自动签到 uid={account.pp_uid} user={account.user_id} ok={ok} msg={result.get('msg')}"
+            f"[PPUID] 自动签到 uid={account.pp_uid} user={account.user_id} ok={result['ok']} msg={result['msg']}"
         )
 
 
@@ -153,8 +148,7 @@ async def enable_auto_sign(bot: Bot, ev: Event) -> None:
 
     if not PPUID_CONFIG.get_config("PPUIDAutoSign").data:
         return await bot.send(
-            "管理员尚未开启自动签到功能，暂时无法使用\n"
-            "可在网页控制台的 PPUID 配置中打开「自动签到总开关」"
+            "管理员尚未开启自动签到功能，暂时无法使用\n可在网页控制台的 PPUID 配置中打开「自动签到总开关」"
         )
 
     count = await PPUIDAccount.set_auto_sign(ev.user_id, ev.bot_id, True)

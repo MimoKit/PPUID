@@ -1,0 +1,35 @@
+line-length = 120
+target-version = "py311"
+extend-exclude = [
+    ".git",
+    ".venv",
+    "__pycache__",
+    "build",
+    "dist",
+]
+
+[lint]
+select = ["E", "F", "I", "W", "UP", "RUF"]
+# RUF001/002/003 会把中文全角标点误判成「歧义字符」，中文插件全部忽略
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[lint.per-file-ignores]
+# 插件入口必须先调用 Plugins()，之后的导入才会把触发器注册到正确的插件
+"PPUID/__init__.py" = ["E402"]
+# __table_args__ 是 SQLModel 规定的类属性写法
+"PPUID/utils/database/models.py" = ["RUF012"]
+
+[lint.isort]
+combine-as-imports = true
+length-sort = true
+known-first-party = ["gsuid_core", "PPUID"]
+section-order = [
+    "future",
+    "standard-library",
+    "third-party",
+    "first-party",
+    "local-folder",
+]
+
+[lint.flake8-tidy-imports]
+ban-relative-imports = "parents"

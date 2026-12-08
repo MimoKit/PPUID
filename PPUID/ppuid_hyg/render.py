@@ -2,21 +2,20 @@
 
 import os
 import base64
+from typing import TYPE_CHECKING
 from pathlib import Path
-from typing import TYPE_CHECKING, Dict, List, Optional
 
 import httpx
 
 from gsuid_core.logger import logger
 
-from ..ppuid_config.ppuid_config import PPUID_CONFIG
+from .api import NpcItem, RoleInfo, CodexInfo, HygClient
 from ..utils.database.models import PPUIDAccount
-from ..utils.resource.RESOURCE_PATH import AVATAR_PATH, FONT_PATH, IMAGE_PATH
-from .api import HygClient, NpcItem, RoleInfo
+from ..ppuid_config.ppuid_config import PPUID_CONFIG
+from ..utils.resource.RESOURCE_PATH import FONT_PATH, IMAGE_PATH, AVATAR_PATH
 
 if TYPE_CHECKING:
-    from playwright.async_api import Browser, Playwright
-    from playwright.async_api import Error as PlaywrightError
+    from playwright.async_api import Error as PlaywrightError, Browser, Playwright
 else:
     from playwright.async_api import Error as PlaywrightError
 
@@ -38,6 +37,11 @@ STAR_SVG = (
     "-.1 1.2-.2 3.1-.3 4.2-.9-4.8-2.55-6.3-7.25-6.7-1.2-.1-3.1-.2-4.15-.3"
     '4.75-.9 6.3-2.55 6.7-7.25.1-1.2.2-3.1.3-4.15z" fill="#d2a436"/></svg>'
 )
+
+
+def _to_int(value: str) -> int:
+    """接口返回的计数都是字符串，非法值按 0 处理"""
+    return int(value) if value.isdigit() else 0
 
 
 def _b64_file(path: Path, mime: str) -> str:
@@ -74,7 +78,7 @@ async def _resolve_image(url: str, cache_key: str, fallback: str) -> str:
     return _b64_file(cached, "image/png")
 
 
-async def _render_neighbors(npcs: List[NpcItem]) -> str:
+async def _render_neighbors(npcs: list[NpcItem]) -> str:
     if not npcs:
         return ""
     placeholder = _img_uri("neighbor-avatar.png")
@@ -98,26 +102,19 @@ async def _render_neighbors(npcs: List[NpcItem]) -> str:
     )
 
 
-def _render_codex(codex: Dict[str, object]) -> str:
-    rows_raw = codex.get("list")
-    if not isinstance(rows_raw, list) or not rows_raw:
+def _render_codex(codex: CodexInfo) -> str:
+    items = codex["list"]
+    if not items:
         return ""
 
-    total = codex.get("total_progress")
-    percent: Optional[float] = None
-    cur_s, tot_s = "", ""
-    if isinstance(total, dict):
-        p = total.get("percent")
-        if isinstance(p, (int, float)):
-            percent = float(p)
-        cur_s = str(total.get("cur") or "")
-        tot_s = str(total.get("total") or "")
-
-    score = str(codex.get("codex_score") or "")
+    total = codex["total_progress"]
+    percent = total["percent"]
+    cur_s = total["cur"]
+    tot_s = total["total"]
+    score = codex["codex_score"]
     star_uri = _svg_uri(STAR_SVG)
 
-    # 环形进度
-    p_val = percent if percent is not None else 0.0
+    p_val = percent
     radius = 76
     circ = 2 * 3.141592653589793 * radius
     dash = circ * p_val / 100
@@ -130,28 +127,14 @@ def _render_codex(codex: Dict[str, object]) -> str:
         "</svg>"
     )
 
-    percent_text = f"{p_val}%" if percent is not None else ""
-
-    rows = []
-    for item in rows_raw:
-        if not isinstance(item, dict):
-            continue
-        c = int(item.get("cur") or 0)
-        t = int(item.get("total") or 1)
-        rows.append(
-            f'<div class="codex-row">'
-            f'<span>{item.get("name") or ""}</span>'
-            f"<em>{c} / {t}</em>"
-            f"</div>"
-        )
+    percent_text = f"{p_val}%"
 
     cats = []
-    for item in rows_raw:
-        if not isinstance(item, dict):
-            continue
-        c = int(item.get("cur") or 0)
-        t = int(item.get("total") or 1)
-        ctype = int(item.get("codex_type") or 0)
+    for item in items:
+        c = _to_int(item["cur"])
+        t = _to_int(item["total"]) or 1
+        ctype = item["codex_type"]
+        name = item["name"]
         pct = (c / t * 100) if t else 0
         color = BAR_COLORS.get(ctype, "#d2a436")
         icon_file = IMAGE_PATH / f"codex_{ctype}.png"
@@ -161,7 +144,7 @@ def _render_codex(codex: Dict[str, object]) -> str:
             f'<div class="category-main">'
             f'<img class="category-icon" src="{icon_uri}" alt="">'
             f'<div class="category-copy">'
-            f'<div class="category-name">{item.get("name") or ""}</div>'
+            f'<div class="category-name">{name}</div>'
             f'<span class="category-count">{c} / {t}</span>'
             f"</div></div>"
             f'<div class="bar"><i style="width:{pct:.1f}%;background:{color}"></i></div>'
@@ -170,10 +153,8 @@ def _render_codex(codex: Dict[str, object]) -> str:
 
     count_line = ""
     if cur_s and tot_s:
-        count_line = f'<div class="codex-row"><span>已收集</span><em>{int(cur_s):,} / {int(tot_s):,}</em></div>'
-    score_line = (
-        f'<div class="codex-row"><span>万象收藏值</span><em>{score}</em></div>' if score else ""
-    )
+        count_line = f'<div class="codex-row"><span>已收集</span><em>{_to_int(cur_s):,} / {_to_int(tot_s):,}</em></div>'
+    score_line = f'<div class="codex-row"><span>万象收藏值</span><em>{score}</em></div>' if score else ""
 
     return (
         '<div class="codex">'
@@ -198,14 +179,12 @@ def _render_codex(codex: Dict[str, object]) -> str:
 async def build_html(
     role: RoleInfo,
     uid: str,
-    codex: Dict[str, object],
-    npcs: List[NpcItem],
+    codex: CodexInfo,
+    npcs: list[NpcItem],
 ) -> str:
     template = TEMPLATE_PATH.read_text(encoding="utf-8")
 
-    avatar_uri = await _resolve_image(
-        role["avatar"], f"role_{uid}", _img_uri("neighbor-avatar.png")
-    )
+    avatar_uri = await _resolve_image(role["avatar"], f"role_{uid}", _img_uri("neighbor-avatar.png"))
 
     html = template
     html = html.replace("__FONT__", _b64_file(FONT_PATH, "font/ttf"))
@@ -246,7 +225,7 @@ BROWSER_ROOT_ENV = "PLAYWRIGHT_BROWSERS_PATH"
 _DEFAULT_BROWSER_ROOT = "/ms-playwright"
 
 
-def _scan_installed_chromium() -> Optional[str]:
+def _scan_installed_chromium() -> str | None:
     """扫描已安装的 chromium，返回可执行文件路径。
 
     playwright 把浏览器 revision 绑死在自身版本上，容器里常见「包装好了、
@@ -257,7 +236,7 @@ def _scan_installed_chromium() -> Optional[str]:
     if not root.is_dir():
         return None
 
-    candidates: List[Path] = []
+    candidates: list[Path] = []
     patterns = (
         "chromium_headless_shell-*/chrome-headless-shell-*/chrome-headless-shell",
         "chromium_headless_shell-*/chrome-headless-shell-*/chrome-headless-shell.exe",
@@ -292,8 +271,7 @@ async def _launch_browser(p: "Playwright") -> "Browser":
         fallback = _scan_installed_chromium()
         if fallback is None:
             raise RuntimeError(
-                "无法启动浏览器，且没有找到任何已安装的 chromium。"
-                "请在运行环境执行：playwright install chromium"
+                "无法启动浏览器，且没有找到任何已安装的 chromium。请在运行环境执行：playwright install chromium"
             ) from e
         logger.warning(f"[PPUID] 默认浏览器不可用，改用 {fallback}")
         return await p.chromium.launch(headless=True, args=LAUNCH_ARGS, executable_path=fallback)
@@ -316,7 +294,7 @@ async def render_html(html: str) -> bytes:
         return png
 
 
-async def render_card_from_cookie(user_id: str, bot_id: str) -> Optional[bytes]:
+async def render_card_from_cookie(user_id: str, bot_id: str) -> bytes | None:
     account = await PPUIDAccount.get_active(user_id, bot_id)
     if account is None or not account.cookie:
         return None
@@ -340,9 +318,8 @@ async def render_card_from_cookie(user_id: str, bot_id: str) -> Optional[bytes]:
     if role is None:
         return None
 
-    index = await client.get_index(uid, region) or {}
     npcs = await client.get_npc_list(uid, region)
-    codex = index.get("codex") if isinstance(index.get("codex"), dict) else {}
+    codex = await client.get_codex(uid, region)
 
     html = await build_html(role, uid, codex, npcs)
     return await render_html(html)

@@ -3,9 +3,9 @@
 import base64
 from pathlib import Path
 
-from ..utils.resource.RESOURCE_PATH import FONT_PATH, IMAGE_PATH
 from .login import qr_svg_data_uri
 from .render import render_html
+from ..utils.resource.RESOURCE_PATH import FONT_PATH, IMAGE_PATH
 
 TEMPLATE_PATH = Path(__file__).resolve().parent / "template_login.html"
 
@@ -29,9 +29,7 @@ def build_login_html(qr_uri: str) -> str:
     html = TEMPLATE_PATH.read_text(encoding="utf-8")
     html = html.replace("__FONT__", _b64_file(FONT_PATH, "font/ttf"))
     html = html.replace("__PAGE_TOP__", _b64_file(IMAGE_PATH / "page-top.png", "image/png"))
-    html = html.replace(
-        "__PAGE_REPEAT__", _b64_file(IMAGE_PATH / "page-repeat.png", "image/png")
-    )
+    html = html.replace("__PAGE_REPEAT__", _b64_file(IMAGE_PATH / "page-repeat.png", "image/png"))
     html = html.replace("__STAR__", _svg_uri(STAR_SVG))
     html = html.replace("__QR__", qr_uri)
     return html

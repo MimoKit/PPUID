@@ -18,3 +18,6 @@ debug.log
 DEV.md
 _preview_login.py
 _test_login_render.py
+.ruff_cache/
+.pytest_cache/
+tests/__pycache__/

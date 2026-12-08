@@ -1,9 +1,9 @@
 """星球名片命令"""
 
+from gsuid_core.sv import SV
 from gsuid_core.bot import Bot
 from gsuid_core.logger import logger
 from gsuid_core.models import Event
-from gsuid_core.sv import SV
 
 from .render import render_card_from_cookie
 

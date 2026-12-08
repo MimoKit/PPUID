@@ -9,11 +9,14 @@ Plugins(
     alias=["星球名片", "ppuid"],
 )
 
-from .ppuid_hyg import card  # noqa: E402, F401
-from .ppuid_hyg import login_cmd  # noqa: E402, F401
-from .ppuid_hyg import sign_cmd  # noqa: E402, F401
-from .ppuid_hyg.sign_cmd import _schedule_daily_sign  # noqa: E402
-from gsuid_core.server import on_core_start  # noqa: E402
+from gsuid_core.server import on_core_start
+
+from .ppuid_hyg import (
+    card,  # noqa: F401
+    sign_cmd,  # noqa: F401
+    login_cmd,  # noqa: F401
+)
+from .ppuid_hyg.sign_cmd import _schedule_daily_sign
 
 
 @on_core_start

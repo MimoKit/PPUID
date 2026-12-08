@@ -1,21 +1,21 @@
 """扫码登录 / 退出登录命令"""
 
+from gsuid_core.sv import SV
 from gsuid_core.bot import Bot
 from gsuid_core.logger import logger
 from gsuid_core.models import Event
-from gsuid_core.sv import SV
 
-from ..ppuid_config.ppuid_config import PPUID_CONFIG
-from ..utils.database.models import PPUIDAccount
 from .card import send_card
 from .login import (
     build_cookie,
-    create_session,
-    exchange_to_full_cookie,
-    fetch_game_uid,
     wait_confirm,
+    create_session,
+    fetch_game_uid,
+    exchange_to_full_cookie,
 )
 from .render_login import render_login_card
+from ..utils.database.models import PPUIDAccount
+from ..ppuid_config.ppuid_config import PPUID_CONFIG
 
 sv_ppuid_login = SV("扫码登录", pm=6, priority=5, area="DIRECT")
 
@@ -65,9 +65,7 @@ async def send_login_qrcode(bot: Bot, ev: Event) -> None:
 
     uids = await fetch_game_uid(full_cookie)
     if not uids:
-        return await bot.send(
-            "登录成功，但账号下没有星布谷地角色。\n请先进入游戏创建角色后再试"
-        )
+        return await bot.send("登录成功，但账号下没有星布谷地角色。\n请先进入游戏创建角色后再试")
 
     fields = _split_cookie(full_cookie)
     account_id = fields.get("stuid", "")

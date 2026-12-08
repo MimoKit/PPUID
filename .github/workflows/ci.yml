@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 安装依赖
+        run: |
+          python -m pip install --upgrade pip
+          pip install ruff pytest httpx playwright qrcode
+          pip install gsuid-core
+
+      - name: Ruff 检查
+        run: ruff check PPUID tests
+
+      - name: Ruff 格式检查
+        run: ruff format --check PPUID tests
+
+      - name: 单元测试
+        run: pytest tests -q
