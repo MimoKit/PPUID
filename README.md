@@ -14,15 +14,22 @@
 
 <br/>
 
+     🚧 插件仍在持续完善中，欢迎提交 issue 或 PR 🚧
+<br/>
+
+
 ## 丨安装
 
 本插件是 [早柚核心](https://github.com/Genshin-bots/gsuid_core) 的扩展插件，须先完成 GsCore 部署。
 将本仓库克隆至 GsCore 插件目录，随后重启：
+<br/>
 
 ```bash
 cd gsuid_core/gsuid_core/plugins
 git clone https://github.com/MimoKit/PPUID
 ```
+<br/>
+
 
 ## 丨快速上手
 
