@@ -6,4 +6,4 @@
 
 <h3 align="center">PPUID</h3>
 
-<p align="center">✨ 基于 GsCore 框架的《星布谷地》星球名片插件 ✨</p>
+<p align="center">✨ 基于 GsCore 框架的《星布谷地》查询插件 ✨</p>
