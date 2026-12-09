@@ -17,6 +17,8 @@
      🚧 插件仍在持续完善中，欢迎提交 issue 或 PR 🚧
 <br/>
 
+> [!CAUTION]
+> 该插件已停止开发 请使用同共开发版本[新PP插件](https://github.com/PetitPlanet/PlanetUID)欢迎加入交流群 **1041664919** 讨论。
 
 ## 丨安装
 
